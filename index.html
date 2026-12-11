@@ -60,12 +60,20 @@ p{font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;padding:32px 24px;margin:0}
     document.body.appendChild(p);
     return;
   }
+  var GOOGLE = /\.googleusercontent\.com$|^https:\/\/script\.google\.com$/;
   window.addEventListener('message', function (e) {
-    if (e.data === 'ledger-ready' && /\.googleusercontent\.com$|^https:\/\/script\.google\.com$/.test(e.origin)) done();
+    if (!GOOGLE.test(e.origin)) return;
+    if (e.data === 'ledger-ready') done();
+    // 總覽卡片的收合狀態：存在這支手機（這個網址的 localStorage）
+    else if (e.data && e.data.t === 'ledger-fold' && typeof e.data.v === 'string') {
+      try { localStorage.setItem('ledgerFold', e.data.v.replace(/[^a-z,]/g, '').slice(0, 100)); } catch (x) {}
+    }
   });
+  var fold = '';
+  try { fold = localStorage.getItem('ledgerFold') || ''; } catch (x) {}
   var f = document.createElement('iframe');
   f.title = '我們的帳本';
-  f.src = EXEC + '?k=' + encodeURIComponent(k);
+  f.src = EXEC + '?k=' + encodeURIComponent(k) + '&fold=' + encodeURIComponent(fold);
   // 帳本沒送訊號（例如連結失效頁）：外層載完再等一下也收掉
   f.addEventListener('load', function () { setTimeout(done, 2500); });
   setTimeout(function () { document.getElementById('loadMsg').textContent = '還在跟 Google 拿資料，網路慢的話要多等幾秒…'; }, 6000);
